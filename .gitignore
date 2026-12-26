@@ -1,0 +1,10 @@
+build/
+out/
+*.exe
+*.obj
+*.o
+*.pdb
+*.ilk
+standalone_test
+test_dsp_headers
+.DS_Store

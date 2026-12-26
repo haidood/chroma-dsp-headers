@@ -1,0 +1,68 @@
+name: C++17 3-OS CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows (MSVC)
+            os: windows-latest
+            cc: ""
+            cxx: ""
+            standalone_cmd: cl /nologo /std:c++17 /O2 /W4 /WX /EHsc /permissive- /Iinclude tests/test_dsp_headers.cpp /Fe:standalone_test.exe && standalone_test.exe
+          - name: Ubuntu (GCC)
+            os: ubuntu-latest
+            cc: gcc
+            cxx: g++
+            standalone_cmd: g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -Iinclude tests/test_dsp_headers.cpp -o standalone_test && ./standalone_test
+          - name: macOS (Clang)
+            os: macos-latest
+            cc: clang
+            cxx: clang++
+            standalone_cmd: clang++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -Iinclude tests/test_dsp_headers.cpp -o standalone_test && ./standalone_test
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MSVC x64 developer environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure CMake (Unix)
+        if: runner.os != 'Windows'
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Configure CMake (Windows MSVC)
+        if: runner.os == 'Windows'
+        run: cmake -S . -B build -A x64
+
+      - name: Build CMake target
+        run: cmake --build build --config Release
+
+      - name: Run CTest
+        run: ctest --test-dir build --output-on-failure -C Release
+
+      - name: Verify standalone single-header compilation (Unix)
+        if: runner.os != 'Windows'
+        run: ${{ matrix.standalone_cmd }}
+
+      - name: Verify standalone single-header compilation (Windows MSVC)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: ${{ matrix.standalone_cmd }}
