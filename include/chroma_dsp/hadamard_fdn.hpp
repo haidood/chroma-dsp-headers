@@ -97,8 +97,7 @@ public:
 
         // Unity-bounded 5 Hz DC blocker: y[n] = g * (x[n] - x[n-1]) + r * y[n-1],
         // where g = (1 + r) / 2 guarantees |H_DC(e^{jw})| <= 1.0 at all frequencies.
-        constexpr double kPi = 3.14159265358979323846;
-        dcPole_ = static_cast<float>(std::exp(-2.0 * kPi * 5.0 / sampleRate_));
+        dcPole_ = static_cast<float>(std::exp(-2.0 * kFdnPi * 5.0 / sampleRate_));
         dcPole_ = std::clamp(dcPole_, 0.90f, 0.9998f);
         dcGain_ = 0.5f * (1.0f + dcPole_);
 
@@ -274,6 +273,8 @@ private:
             feedbackGains_[ch]    = std::clamp(static_cast<float>(g), 0.0f, kMaxLoopGain);
         }
     }
+
+    static constexpr double kFdnPi = 3.141592653589793238462643383279502884;
 
     double sampleRate_  = 48000.0;
     float  rt60Seconds_ = 2.4f;

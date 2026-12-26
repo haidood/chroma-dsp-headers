@@ -290,12 +290,16 @@ void testBs1770Meter() {
         check(std::fabs(tpDbTp - (-20.0f)) <= 0.15f,
               "BS1770Meter -20 dBFS 997 Hz true peak expected -20.0 dBTP, got " + std::to_string(tpDbTp));
 
-        // 2. Inter-sample true-peak detection on fs/4 sine at 45 deg phase:
+        // 2. Inter-sample true-peak detection on steady-state fs/4 sine at 45 deg:
         //    Sample values alternate +1, +1, -1, -1 (0.0 dBFS sample peak),
         //    while continuous true peak is sqrt(2) = +3.01 dBTP.
         meter.reset();
         const double scale = std::sqrt(2.0);
         for (std::size_t i = 0; i < 256; ++i) {
+            if (i == 32) {
+                // Clear onset Gibbs transient once the 12-tap FIR is filled.
+                meter.resetPeakHold();
+            }
             const float s = static_cast<float>(
                 scale * std::sin(2.0 * kPi * 0.25 * static_cast<double>(i) + 0.25 * kPi));
             meter.process(s, s);
